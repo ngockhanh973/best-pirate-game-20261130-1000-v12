@@ -80,7 +80,8 @@ Boldness in ONE place: the gilt sun + ember dusk band. Everything else quiet + d
 - check_ui.mjs (375px + 1280px): 0 console errors, 0 overflow, 0 issues both widths (after adding an sr-only h1; focus walk OK).
 - Live-play probe (real keys D/ENTER/ENTER/ENTER/C/SPACE/ENTER): sail 1240/14°/9.2/NW14 → D heel 15 → port → buy cacao 1060/24/20°/7.8 → battle (hull 31, W 18, ports 2) → C dump 18/9°/8.4 → SPACE fire 2460/powder 6/enemy 42/kills 1 → tally gold 2860. 0 console errors.
 - main.ts local run: exit 0, dossier.json written (843,640 bytes).
-- pre-submit-check.sh --session <builder.jsonl> --kit <kit>: (result below).
+- pre-submit-check.sh --session <builder.jsonl> --kit <kit>: **TẤT CẢ PASS**. Authorship 86.4% authored (1395/1614, >=30%), unwritten 13.6% (<=40%); entrypoint main.ts 57 authored lines; main.ts in >=2-message list. Beacon root PASS.
+- Commit `6a536d3` pushed to GitHub ngockhanh973/best-pirate-game-20261130-1000-v12 (public, MIT), verified by git ls-remote HEAD = 6a536d340202c83a714bdd08c11df730a51053ba. (progress.md updated with pre-submit result in a follow-up commit.)
 - TODO (coordinator, NOT builder): GLM judging v12 vs v9, submit decision. Builder does NOT submit, does NOT judge.
 
 ## SHOW-ME
