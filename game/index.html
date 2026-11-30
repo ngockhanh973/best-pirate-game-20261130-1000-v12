@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidewrake — cargo is ballast</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #06121a; }
+  #wrap { position: relative; width: 1280px; max-width: 100%; margin: 0 auto; }
+  #sea { display: block; width: 100%; height: auto; }
+  #status, .sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  :focus-visible { outline: 3px solid #E9B44C; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1 class="sr">Tidewrake — a pirate game of cargo and cannon</h1>
+  <canvas id="sea" width="1280" height="800" tabindex="0"
+    role="img" aria-label="Tidewrake: a pirate brig sailing a charted sea"></canvas>
+  <div id="status" role="status" aria-live="polite"></div>
+</div>
+<script type="module">
+import {
+  freshRun, stageForShot, helm, enterPort, pickOffer, buyPicked,
+  sailOn, dumpCargo, fireBroadside, finishVoyage, profit,
+} from './src/voyage.js';
+import { paintVoyage } from './src/voyagepaint.js';
+import { paintDebrief } from './src/debriefpaint.js';
+
+const canvas = document.getElementById('sea');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const params = new URLSearchParams(location.search);
+const staged = params.get('shot') ? Number(params.get('shot')) : 0;
+
+let state = staged >= 1 && staged <= 4 ? stageForShot(staged) : freshRun();
+let phase = 0;
+let layout = null;
+
+function shotOf(s) {
+  return s.mode === 'sail' ? 1 : s.mode === 'port' ? 2 : s.mode === 'battle' ? 3 : 4;
+}
+
+function render() {
+  ctx.clearRect(0, 0, 1280, 800);
+  layout = state.mode === 'tally'
+    ? paintDebrief(ctx, state, phase)
+    : paintVoyage(ctx, state, shotOf(state), phase);
+  window.__layout = {
+    ...layout,
+    mode: state.mode,
+    gold: state.gold,
+    cacao: state.cacao,
+    powder: state.powder,
+    crew: state.crew,
+    hull: state.hull,
+    heel: state.heel,
+    speed: state.speed,
+    windDir: state.windDir,
+    windKt: state.windKt,
+    reload: state.reload,
+    kills: state.kills,
+    ports: state.ports,
+    enemyHull: state.enemyHull,
+    prize: state.prize,
+    profit: profit(state),
+    dumped: state.dumped,
+    picked: state.picked,
+    bought: state.bought,
+    fired: state.fired,
+    cargoSold: state.cargoSold,
+    scrollW: document.documentElement.scrollWidth,
+    innerW: window.innerWidth,
+  };
+  statusEl.textContent =
+    `BRINE MERIDIAN — mode ${state.mode}, gold ${state.gold}, hull ${state.hull}%, ` +
+    `heel ${state.heel}°, speed ${state.speed} kn, wind ${state.windDir} ${state.windKt} kt, ` +
+    `cacao ${state.cacao}, powder ${state.powder}, crew ${state.crew}, enemy hull ${state.enemyHull}%`;
+  window.__shotReady = true;
+}
+
+window.render_game_to_text = function renderGameToText() {
+  return JSON.stringify({
+    mode: state.mode,
+    gold: state.gold,
+    cacao: state.cacao,
+    powder: state.powder,
+    crew: state.crew,
+    hull: state.hull,
+    heel: state.heel,
+    speed: state.speed,
+    windDir: state.windDir,
+    windKt: state.windKt,
+    reload: state.reload,
+    kills: state.kills,
+    ports: state.ports,
+    enemyHull: state.enemyHull,
+    prize: state.prize,
+    profit: profit(state),
+    dumped: state.dumped,
+    picked: state.picked,
+    bought: state.bought,
+    fired: state.fired,
+    cargoSold: state.cargoSold,
+    cargoSoldGold: state.cargoSoldGold,
+  });
+};
+
+window.advanceTime = function advanceTime(ms) {
+  phase += ms / 1000;
+  render();
+};
+
+function act(key) {
+  const k = key.toLowerCase();
+  if (k === 'a' || k === 'arrowleft') state = helm(state, -1);
+  else if (k === 'd' || k === 'arrowright') state = helm(state, 1);
+  else if (k === 'enter') {
+    if (state.mode === 'sail') state = enterPort(state);
+    else if (state.mode === 'port') state = state.bought ? sailOn(state) : buyPicked(state);
+    else if (state.mode === 'battle' && state.fired) state = finishVoyage(state);
+  } else if (k === ' ') {
+    if (state.mode === 'battle') state = fireBroadside(state);
+  } else if (k === 'c') {
+    if (state.mode === 'battle') state = dumpCargo(state);
+  } else if (k === 'r') {
+    if (state.mode === 'tally') state = freshRun();
+  } else if (['1', '2', '3'].includes(k) && state.mode === 'port') {
+    state = pickOffer(state, ['cacao', 'powder', 'crew'][Number(k) - 1]);
+  }
+  render();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if ([' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+  act(e.key);
+});
+
+canvas.addEventListener('click', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (1280 / r.width);
+  const y = (e.clientY - r.top) * (800 / r.height);
+  if (state.mode === 'port' && layout && layout.cards) {
+    for (const c of layout.cards) {
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
+        state = pickOffer(state, c.key);
+        render();
+        return;
+      }
+    }
+    // SAIL ON pill.
+    if (x >= 560 && x <= 720 && y >= 652 && y <= 700) act('Enter');
+  } else if (state.mode === 'battle') {
+    state = state.dumped === 0 ? dumpCargo(state) : fireBroadside(state);
+    render();
+  }
+});
+
+function loop(t) {
+  phase = t / 4000;
+  render();
+  requestAnimationFrame(loop);
+}
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

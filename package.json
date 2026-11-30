@@ -1,0 +1,1 @@
+{"description":"Tidewrake — a pirate game of cargo and cannon for make.fun","engines":{"node":">=22.18"},"name":"tidewrake","private":true,"scripts":{"hand-in":"node main.ts","serve":"node serve.ts"},"type":"module","version":"12.0.0"}
